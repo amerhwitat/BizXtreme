@@ -1,31 +1,26 @@
-name: Publish BizXtreme docs
+name: Build documentation artifact
 on:
   push:
-    branches: [main]
+    branches: ["main", "fix/static-site-artifact-fallback-20261214"]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare Pages artifact
+      - name: Prepare static documentation site
         run: |
           mkdir -p _site
-          cp -R docs/* _site/
+          cp -R docs/. _site/
           touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
+          (cd _site && zip -qr ../bizxtreme-docs-site.zip .)
+      - name: Upload documentation site bundle
+        uses: actions/upload-artifact@v4
         with:
-          path: _site
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          name: bizxtreme-documentation-site
+          path: bizxtreme-docs-site.zip
+          if-no-files-found: error
+          retention-days: 30
